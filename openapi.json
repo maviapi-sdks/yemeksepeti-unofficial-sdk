@@ -24,17 +24,16 @@
     "/explore": {
       "get": {
         "operationId": "explore",
-        "summary": "Explore (restaurants + menus)",
-        "description": "Discover restaurants for a location and optionally attach the top results' full menus in one call.",
-        "x-credits": 1,
+        "summary": "Explore",
+        "description": "The top 60 restaurants (in the chosen sort) delivering to a location (same rows as /restaurants), optionally with the full menu (categories and products with prices) attached as `menu` to the first results; also returns the total count, location, applied cuisine filter and sort, and how many rows got a menu (menu_enriched).\n\nEach successful request uses 5 credits.",
+        "x-credits": 5,
         "parameters": [
           {
             "name": "city",
             "in": "query",
             "required": false,
-            "description": "City to deliver to (ignored if lat/lng are given).",
+            "description": "city to deliver to (centre of the city); ignored when lat and lng are given.",
             "schema": {
-              "type": "string",
               "enum": [
                 "istanbul",
                 "ankara",
@@ -45,6 +44,7 @@
                 "gaziantep",
                 "konya"
               ],
+              "type": "string",
               "default": "istanbul"
             },
             "example": "istanbul"
@@ -53,72 +53,86 @@
             "name": "lat",
             "in": "query",
             "required": false,
-            "description": "Latitude (overrides city).",
+            "description": "latitude of the delivery point (overrides city, needs lng).",
             "schema": {
-              "type": "number"
-            },
-            "example": 41.0082
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           },
           {
             "name": "lng",
             "in": "query",
             "required": false,
-            "description": "Longitude (overrides city).",
+            "description": "longitude of the delivery point (overrides city, needs lat).",
             "schema": {
-              "type": "number"
-            },
-            "example": 28.9784
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           },
           {
             "name": "cuisine",
             "in": "query",
             "required": false,
-            "description": "Filter by cuisine: a numeric cuisine id or a name (e.g. 'Burger', 'Pizza'). See available_cuisines in the response for valid values.",
+            "description": "cuisine filter, a numeric cuisine id or a name such as 'Burger' or 'Pizza'.",
             "schema": {
-              "type": "string"
-            },
-            "example": "Burger"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           },
           {
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "Sort order for the results.",
+            "description": "'' (site default), 'rating' (highest first), 'delivery_time', 'distance' (nearest first) or 'minimum_order_amount' (lowest first).",
             "schema": {
-              "type": "string",
               "enum": [
                 "",
                 "rating",
                 "delivery_time",
                 "distance",
                 "minimum_order_amount"
-              ]
+              ],
+              "type": "string",
+              "default": ""
             },
-            "example": "rating"
+            "example": ""
           },
           {
             "name": "menu",
             "in": "query",
             "required": false,
-            "description": "Attach the full menu to the top results.",
+            "description": "true to attach the full menu to the top results.",
             "schema": {
               "type": "boolean",
               "default": false
             },
-            "example": true
+            "example": false
           },
           {
             "name": "menuCount",
             "in": "query",
             "required": false,
-            "description": "How many top restaurants to enrich with their menu (max 3).",
+            "description": "how many of the top results get their menu attached (1 to 3).",
             "schema": {
               "type": "integer",
-              "enum": [
-                1,
-                2,
-                3
-              ],
               "default": 2
             },
             "example": 2
@@ -127,31 +141,33 @@
             "name": "limit",
             "in": "query",
             "required": false,
+            "description": "Rows in one page, 1 to 60 (default 30).",
             "schema": {
               "type": "integer",
+              "minimum": 1,
+              "maximum": 60,
               "default": 30
-            },
-            "example": 30
+            }
           },
           {
             "name": "offset",
             "in": "query",
             "required": false,
+            "description": "Rows to skip before the page starts (default 0).",
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "default": 0
-            },
-            "example": 0
+            }
           },
           {
-            "name": "refresh",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false
-            },
-            "example": false
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/MaxAge"
           }
         ],
         "responses": {
@@ -181,6 +197,19 @@
                 "schema": {
                   "type": "string"
                 }
+              },
+              "Age": {
+                "description": "Seconds since the data was read from the site, as the body's `age`.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-maviapi-fetched-at": {
+                "description": "When the data was read from the site (ISO 8601, UTC), as the body's `fetched_at`.",
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
               }
             },
             "content": {
@@ -189,10 +218,7 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
+                      "type": "object",
                       "properties": {
                         "restaurants": {
                           "type": [
@@ -201,57 +227,178 @@
                           ],
                           "items": {
                             "type": "object",
-                            "example": {
-                              "code": "frtm",
-                              "id": 272240,
-                              "name": "Helvacı Ali",
-                              "rating": 3.9,
-                              "review_count": 205,
-                              "cuisines": [
-                                "Tatlı"
-                              ],
-                              "primary_cuisine": "Tatlı",
-                              "budget": 1,
-                              "address": "Hasfırın Cd. 13/B",
-                              "city": "Istanbul",
-                              "latitude": 41.043,
-                              "longitude": 29.006,
-                              "distance_km": 3.862,
-                              "minimum_order_amount": 0,
-                              "delivery_fee": 0,
-                              "delivery_time_minutes": 30,
-                              "currency": "TRY",
-                              "is_delivery_available": true,
-                              "is_pickup_available": false,
-                              "is_open": true,
-                              "has_online_payment": false,
-                              "has_discount": true,
-                              "logo": null,
-                              "hero_image": "https://images.deliveryhero.io/image/fd-tr/LH/frtm-listing.jpg",
-                              "url": "https://www.yemeksepeti.com/restaurant/frtm/helvaci-ali-frtm",
-                              "menu": {
-                                "code": "frtm",
-                                "category_count": 7,
-                                "product_count": 56,
-                                "categories": [
-                                  {
-                                    "id": "6033167",
-                                    "name": "Ambalajlı Ürünler",
-                                    "description": null,
-                                    "product_count": 4,
-                                    "products": [
-                                      {
-                                        "id": "73934913",
-                                        "name": "Kestane Şekeri (500 gr.)",
-                                        "description": "500 gr. olarak servis edilir.",
-                                        "image": "https://images.deliveryhero.io/image/fd-tr/Products/73934913.jpg",
-                                        "price": 740,
-                                        "discounted_price": 592,
-                                        "is_sold_out": false
-                                      }
-                                    ]
-                                  }
-                                ]
+                            "properties": {
+                              "code": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "v26v"
+                              },
+                              "id": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 76416
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "Üçler Urfa Kebap"
+                              },
+                              "rating": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "example": 4.1
+                              },
+                              "review_count": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 23876
+                              },
+                              "cuisines": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "items": {
+                                  "type": "string",
+                                  "example": "Kebap & Türk Mutfağı"
+                                }
+                              },
+                              "primary_cuisine": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "Kebap & Türk Mutfağı"
+                              },
+                              "budget": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 2
+                              },
+                              "address": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "Başvekil Cad.No:52"
+                              },
+                              "city": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "Istanbul"
+                              },
+                              "latitude": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "example": 41.012714
+                              },
+                              "longitude": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "example": 28.931572
+                              },
+                              "distance_km": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "example": 3.961
+                              },
+                              "minimum_order_amount": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 1750
+                              },
+                              "delivery_fee": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 0
+                              },
+                              "delivery_time_minutes": {
+                                "type": "null",
+                                "example": null
+                              },
+                              "currency": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "TRY"
+                              },
+                              "is_delivery_available": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "example": true
+                              },
+                              "is_pickup_available": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "example": true
+                              },
+                              "is_open": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "example": true
+                              },
+                              "has_online_payment": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "example": false
+                              },
+                              "has_discount": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "example": false
+                              },
+                              "logo": {
+                                "type": "null",
+                                "example": null
+                              },
+                              "hero_image": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "https://images.deliveryhero.io/image/fd-tr/LH/v26v-listing.jpg"
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "https://www.yemeksepeti.com/restaurant/v26v/ucler-urfa-kebap"
                               }
                             }
                           }
@@ -261,41 +408,50 @@
                             "integer",
                             "null"
                           ],
-                          "example": 2285
+                          "example": 60
                         },
                         "count": {
                           "type": [
                             "integer",
                             "null"
                           ],
-                          "example": 30
+                          "example": 60
                         },
                         "location": {
                           "type": [
                             "object",
                             "null"
                           ],
-                          "example": {
-                            "latitude": 41.0082,
-                            "longitude": 28.9784,
-                            "city": "istanbul"
+                          "properties": {
+                            "latitude": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "example": 41.0082
+                            },
+                            "longitude": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "example": 28.9784
+                            },
+                            "city": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "example": "istanbul"
+                            }
                           }
                         },
                         "cuisine_filter": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "example": {
-                            "input": "Pizza",
-                            "resolved_id": "1064"
-                          }
+                          "type": "null",
+                          "example": null
                         },
                         "sort": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
+                          "type": "null",
                           "example": null
                         },
                         "menu_enriched": {
@@ -303,69 +459,92 @@
                             "integer",
                             "null"
                           ],
-                          "description": "How many top results had their menu attached.",
-                          "example": 2
-                        }
-                      }
-                    },
-                    "cached": {
-                      "type": [
-                        "boolean",
-                        "null"
-                      ],
-                      "example": false
-                    },
-                    "source": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "example": "yemeksepeti:combo"
-                    },
-                    "pagination": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "total": {
+                          "example": 0
+                        },
+                        "pagination": {
                           "type": [
-                            "integer",
+                            "object",
                             "null"
                           ],
-                          "example": 60
+                          "properties": {
+                            "count": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "example": 60
+                            },
+                            "has_more": {
+                              "type": [
+                                "boolean",
+                                "null"
+                              ],
+                              "example": false
+                            },
+                            "next_cursor": {
+                              "type": "null",
+                              "example": null
+                            }
+                          }
                         },
-                        "limit": {
+                        "fetched_at": {
                           "type": [
-                            "integer",
+                            "string",
                             "null"
                           ],
-                          "example": 30
+                          "example": "2026-11-27T17:43:42.585Z"
                         },
-                        "offset": {
+                        "age": {
                           "type": [
                             "integer",
                             "null"
                           ],
                           "example": 0
-                        },
-                        "count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "example": 30
-                        },
-                        "has_more": {
-                          "type": [
-                            "boolean",
-                            "null"
-                          ],
-                          "example": true
                         }
                       }
+                    },
+                    "cached": {
+                      "type": "boolean",
+                      "description": "Whether this answer was served from the stored copy."
+                    },
+                    "source": {
+                      "description": "Where the data was read from."
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "offset": {
+                          "type": "integer"
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "has_more": {
+                          "type": "boolean"
+                        },
+                        "next_cursor": {
+                          "$ref": "#/components/schemas/NextCursor"
+                        }
+                      }
+                    },
+                    "fetched_at": {
+                      "$ref": "#/components/schemas/FetchedAt"
+                    },
+                    "age": {
+                      "$ref": "#/components/schemas/Age"
                     }
-                  }
+                  },
+                  "required": [
+                    "data",
+                    "cached",
+                    "source"
+                  ]
                 }
               }
             }
@@ -382,6 +561,9 @@
           "403": {
             "$ref": "#/components/responses/AccountSuspended"
           },
+          "410": {
+            "$ref": "#/components/responses/CursorExpired"
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -394,15 +576,15 @@
     "/restaurant/{code}": {
       "get": {
         "operationId": "restaurantByCode",
-        "summary": "Restaurant menu",
-        "description": "Full menu of one restaurant by vendor code: categories, products, descriptions, images and prices (TRY, incl. discounts).\n\nEach successful request uses 10 credits.",
-        "x-credits": 10,
+        "summary": "Restaurant",
+        "description": "Full delivery menu of one restaurant: its name, menu name, daily opening hours (local Istanbul time), and every category with its products (id, name, description, image, price in TRY, discounted price when a discount applies, otherwise null, and sold-out flag).\n\nEach successful request uses 5 credits.",
+        "x-credits": 5,
         "parameters": [
           {
             "name": "code",
             "in": "path",
             "required": true,
-            "description": "Restaurant vendor code (the `code` field from /restaurants, e.g. 'frtm'). Path parameter.",
+            "description": "restaurant vendor code, the `code` field from /restaurants (e.g. 'frtm').",
             "schema": {
               "type": "string"
             },
@@ -412,33 +594,33 @@
             "name": "limit",
             "in": "query",
             "required": false,
-            "description": "Max categories per page.",
+            "description": "Rows in one page, 1 to 200 (default 200).",
             "schema": {
               "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
               "default": 200
-            },
-            "example": 200
+            }
           },
           {
             "name": "offset",
             "in": "query",
             "required": false,
+            "description": "Rows to skip before the page starts (default 0).",
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "default": 0
-            },
-            "example": 0
+            }
           },
           {
-            "name": "refresh",
-            "in": "query",
-            "required": false,
-            "description": "Bypass and repopulate the cache.",
-            "schema": {
-              "type": "boolean",
-              "default": false
-            },
-            "example": false
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/MaxAge"
           }
         ],
         "responses": {
@@ -468,6 +650,19 @@
                 "schema": {
                   "type": "string"
                 }
+              },
+              "Age": {
+                "description": "Seconds since the data was read from the site, as the body's `age`.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-maviapi-fetched-at": {
+                "description": "When the data was read from the site (ISO 8601, UTC), as the body's `fetched_at`.",
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
               }
             },
             "content": {
@@ -476,10 +671,7 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
+                      "type": "object",
                       "properties": {
                         "code": {
                           "type": [
@@ -507,9 +699,21 @@
                             "object",
                             "null"
                           ],
-                          "example": {
-                            "start": "10:30:00",
-                            "end": "23:30:00"
+                          "properties": {
+                            "start": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "example": "10:30:00"
+                            },
+                            "end": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "example": "23:30:00"
+                            }
                           }
                         },
                         "currency": {
@@ -524,14 +728,14 @@
                             "integer",
                             "null"
                           ],
-                          "example": 7
+                          "example": 6
                         },
                         "product_count": {
                           "type": [
                             "integer",
                             "null"
                           ],
-                          "example": 56
+                          "example": 43
                         },
                         "categories": {
                           "type": [
@@ -540,85 +744,176 @@
                           ],
                           "items": {
                             "type": "object",
-                            "example": {
-                              "id": "6033167",
-                              "name": "Ambalajlı Ürünler",
-                              "description": null,
-                              "product_count": 4,
-                              "products": [
-                                {
-                                  "id": "73934913",
-                                  "name": "Kestane Şekeri (500 gr.)",
-                                  "description": "500 gr. olarak servis edilir.",
-                                  "image": "https://images.deliveryhero.io/image/fd-tr/Products/73934913.jpg",
-                                  "price": 740,
-                                  "discounted_price": 592,
-                                  "is_sold_out": false
+                            "properties": {
+                              "id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "6033167"
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "Ambalajlı Ürünler"
+                              },
+                              "description": {
+                                "type": "null",
+                                "example": null
+                              },
+                              "product_count": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 3
+                              },
+                              "products": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "example": "73934913"
+                                    },
+                                    "name": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "example": "Kestane Şekeri (500 gr.)"
+                                    },
+                                    "description": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "example": "500 gr. olarak servis edilir."
+                                    },
+                                    "image": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "example": "https://yemeksepeti.dhmedia.io/image/fd-tr/Products/73934913.jpg"
+                                    },
+                                    "price": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ],
+                                      "example": 740
+                                    },
+                                    "discounted_price": {
+                                      "type": "null",
+                                      "example": null
+                                    },
+                                    "is_sold_out": {
+                                      "type": [
+                                        "boolean",
+                                        "null"
+                                      ],
+                                      "example": false
+                                    }
+                                  }
                                 }
-                              ]
+                              }
                             }
                           }
-                        }
-                      }
-                    },
-                    "cached": {
-                      "type": [
-                        "boolean",
-                        "null"
-                      ],
-                      "example": false
-                    },
-                    "source": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "example": "https://www.yemeksepeti.com/restaurant/frtm/x"
-                    },
-                    "pagination": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "total": {
+                        },
+                        "pagination": {
                           "type": [
-                            "integer",
+                            "object",
                             "null"
                           ],
-                          "example": 60
+                          "properties": {
+                            "count": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "example": 6
+                            },
+                            "has_more": {
+                              "type": [
+                                "boolean",
+                                "null"
+                              ],
+                              "example": false
+                            },
+                            "next_cursor": {
+                              "type": "null",
+                              "example": null
+                            }
+                          }
                         },
-                        "limit": {
+                        "fetched_at": {
                           "type": [
-                            "integer",
+                            "string",
                             "null"
                           ],
-                          "example": 30
+                          "example": "2026-11-27T17:43:41.737Z"
                         },
-                        "offset": {
+                        "age": {
                           "type": [
                             "integer",
                             "null"
                           ],
                           "example": 0
-                        },
-                        "count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "example": 30
-                        },
-                        "has_more": {
-                          "type": [
-                            "boolean",
-                            "null"
-                          ],
-                          "example": true
                         }
                       }
+                    },
+                    "cached": {
+                      "type": "boolean",
+                      "description": "Whether this answer was served from the stored copy."
+                    },
+                    "source": {
+                      "description": "Where the data was read from."
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "offset": {
+                          "type": "integer"
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "has_more": {
+                          "type": "boolean"
+                        },
+                        "next_cursor": {
+                          "$ref": "#/components/schemas/NextCursor"
+                        }
+                      }
+                    },
+                    "fetched_at": {
+                      "$ref": "#/components/schemas/FetchedAt"
+                    },
+                    "age": {
+                      "$ref": "#/components/schemas/Age"
                     }
-                  }
+                  },
+                  "required": [
+                    "data",
+                    "cached",
+                    "source"
+                  ]
                 }
               }
             }
@@ -635,6 +930,9 @@
           "403": {
             "$ref": "#/components/responses/AccountSuspended"
           },
+          "410": {
+            "$ref": "#/components/responses/CursorExpired"
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -647,17 +945,16 @@
     "/restaurants": {
       "get": {
         "operationId": "restaurants",
-        "summary": "Restaurant discovery",
-        "description": "List and filter restaurants delivering to a location (by city or lat/lng). Filter by cuisine (id or name) and sort; paginated.",
-        "x-credits": 1,
+        "summary": "Restaurants",
+        "description": "The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, address, coordinates, distance, minimum order, delivery fee/time, availability flags and images; plus the total count, the applied cuisine filter and sort, and the cuisines available there as a list available_cuisines of {id, name, count} objects (count = restaurants of that cuisine at the location).\n\nEach successful request uses 5 credits.",
+        "x-credits": 5,
         "parameters": [
           {
             "name": "city",
             "in": "query",
             "required": false,
-            "description": "City to deliver to (ignored if lat/lng are given).",
+            "description": "city to deliver to (centre of the city); ignored when lat and lng are given.",
             "schema": {
-              "type": "string",
               "enum": [
                 "istanbul",
                 "ankara",
@@ -668,6 +965,7 @@
                 "gaziantep",
                 "konya"
               ],
+              "type": "string",
               "default": "istanbul"
             },
             "example": "istanbul"
@@ -676,81 +974,99 @@
             "name": "lat",
             "in": "query",
             "required": false,
-            "description": "Latitude (overrides city).",
+            "description": "latitude of the delivery point (overrides city, needs lng).",
             "schema": {
-              "type": "number"
-            },
-            "example": 41.0082
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           },
           {
             "name": "lng",
             "in": "query",
             "required": false,
-            "description": "Longitude (overrides city).",
+            "description": "longitude of the delivery point (overrides city, needs lat).",
             "schema": {
-              "type": "number"
-            },
-            "example": 28.9784
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           },
           {
             "name": "cuisine",
             "in": "query",
             "required": false,
-            "description": "Filter by cuisine: a numeric cuisine id or a name (e.g. 'Burger', 'Pizza'). See available_cuisines in the response for valid values.",
+            "description": "cuisine filter, a numeric cuisine id or a name such as 'Burger' or 'Pizza' (see the id / name of available_cuisines).",
             "schema": {
-              "type": "string"
-            },
-            "example": "Burger"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           },
           {
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "Sort order for the results.",
+            "description": "'' (site default), 'rating' (highest first), 'delivery_time', 'distance' (nearest first) or 'minimum_order_amount' (lowest first).",
             "schema": {
-              "type": "string",
               "enum": [
                 "",
                 "rating",
                 "delivery_time",
                 "distance",
                 "minimum_order_amount"
-              ]
+              ],
+              "type": "string",
+              "default": ""
             },
-            "example": "rating"
+            "example": ""
           },
           {
             "name": "limit",
             "in": "query",
             "required": false,
-            "description": "Page size (max 60).",
+            "description": "Rows in one page, 1 to 60 (default 30).",
             "schema": {
               "type": "integer",
+              "minimum": 1,
+              "maximum": 60,
               "default": 30
-            },
-            "example": 30
+            }
           },
           {
             "name": "offset",
             "in": "query",
             "required": false,
-            "description": "Items to skip.",
+            "description": "Rows to skip before the page starts (default 0).",
             "schema": {
               "type": "integer",
+              "minimum": 0,
               "default": 0
-            },
-            "example": 0
+            }
           },
           {
-            "name": "refresh",
-            "in": "query",
-            "required": false,
-            "description": "Bypass and repopulate the cache.",
-            "schema": {
-              "type": "boolean",
-              "default": false
-            },
-            "example": false
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/MaxAge"
           }
         ],
         "responses": {
@@ -780,6 +1096,19 @@
                 "schema": {
                   "type": "string"
                 }
+              },
+              "Age": {
+                "description": "Seconds since the data was read from the site, as the body's `age`.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "x-maviapi-fetched-at": {
+                "description": "When the data was read from the site (ISO 8601, UTC), as the body's `fetched_at`.",
+                "schema": {
+                  "type": "string",
+                  "format": "date-time"
+                }
               }
             },
             "content": {
@@ -788,10 +1117,7 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
+                      "type": "object",
                       "properties": {
                         "restaurants": {
                           "type": [
@@ -800,118 +1126,182 @@
                           ],
                           "items": {
                             "type": "object",
-                            "example": {
-                              "code": "frtm",
-                              "id": 272240,
-                              "name": "Helvacı Ali",
-                              "rating": 3.9,
-                              "review_count": 205,
-                              "cuisines": [
-                                "Tatlı"
-                              ],
-                              "primary_cuisine": "Tatlı",
-                              "budget": 1,
-                              "address": "Hasfırın Cd. 13/B",
-                              "city": "Istanbul",
-                              "latitude": 41.043,
-                              "longitude": 29.006,
-                              "distance_km": 3.862,
-                              "minimum_order_amount": 0,
-                              "delivery_fee": 0,
-                              "delivery_time_minutes": 30,
-                              "currency": "TRY",
-                              "is_delivery_available": true,
-                              "is_pickup_available": false,
-                              "is_open": true,
-                              "has_online_payment": false,
-                              "has_discount": true,
-                              "logo": null,
-                              "hero_image": "https://images.deliveryhero.io/image/fd-tr/LH/frtm-listing.jpg",
-                              "url": "https://www.yemeksepeti.com/restaurant/frtm/helvaci-ali-frtm"
+                            "properties": {
+                              "code": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "awhi"
+                              },
+                              "id": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 125626
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "Eyüp Sultan Sofrası"
+                              },
+                              "rating": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "example": 4.5
+                              },
+                              "review_count": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 9621
+                              },
+                              "cuisines": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "items": {
+                                  "type": "string",
+                                  "example": "Pide & Lahmacun"
+                                }
+                              },
+                              "primary_cuisine": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "Kebap & Türk Mutfağı"
+                              },
+                              "budget": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 2
+                              },
+                              "address": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "İmrahor İlyasbey Cd. No:68,  Yedikule mah"
+                              },
+                              "city": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "Istanbul"
+                              },
+                              "latitude": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "example": 40.9969589
+                              },
+                              "longitude": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "example": 28.928087
+                              },
+                              "distance_km": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "example": 4.403
+                              },
+                              "minimum_order_amount": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 490
+                              },
+                              "delivery_fee": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 0
+                              },
+                              "delivery_time_minutes": {
+                                "type": "null",
+                                "example": null
+                              },
+                              "currency": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "TRY"
+                              },
+                              "is_delivery_available": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "example": true
+                              },
+                              "is_pickup_available": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "example": false
+                              },
+                              "is_open": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "example": true
+                              },
+                              "has_online_payment": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "example": false
+                              },
+                              "has_discount": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "example": false
+                              },
+                              "logo": {
+                                "type": "null",
+                                "example": null
+                              },
+                              "hero_image": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "https://images.deliveryhero.io/image/fd-tr/LH/awhi-listing.jpg"
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "https://www.yemeksepeti.com/restaurant/awhi/eyup-sultan-sofrasi-awhi"
+                              }
                             }
                           }
                         },
-                        "total": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "description": "Total restaurants available at the location (source count).",
-                          "example": 2285
-                        },
-                        "count": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "example": 30
-                        },
-                        "location": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "example": {
-                            "latitude": 41.0082,
-                            "longitude": 28.9784,
-                            "city": "istanbul"
-                          }
-                        },
-                        "cuisine_filter": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "example": {
-                            "input": "Burger",
-                            "resolved_id": "1058"
-                          }
-                        },
-                        "sort": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "example": "rating"
-                        },
-                        "available_cuisines": {
-                          "type": [
-                            "array",
-                            "null"
-                          ],
-                          "items": {
-                            "type": "object"
-                          },
-                          "example": [
-                            {
-                              "id": 1058,
-                              "name": "Burger",
-                              "count": 42
-                            }
-                          ]
-                        }
-                      }
-                    },
-                    "cached": {
-                      "type": [
-                        "boolean",
-                        "null"
-                      ],
-                      "example": false
-                    },
-                    "source": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "example": "yemeksepeti:disco"
-                    },
-                    "pagination": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
                         "total": {
                           "type": [
                             "integer",
@@ -919,37 +1309,140 @@
                           ],
                           "example": 60
                         },
-                        "limit": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "example": 30
-                        },
-                        "offset": {
-                          "type": [
-                            "integer",
-                            "null"
-                          ],
-                          "example": 0
-                        },
                         "count": {
                           "type": [
                             "integer",
                             "null"
                           ],
-                          "example": 30
+                          "example": 60
                         },
-                        "has_more": {
+                        "location": {
                           "type": [
-                            "boolean",
+                            "object",
                             "null"
                           ],
-                          "example": true
+                          "properties": {
+                            "latitude": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "example": 41.0082
+                            },
+                            "longitude": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "example": 28.9784
+                            },
+                            "city": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "example": "istanbul"
+                            }
+                          }
+                        },
+                        "cuisine_filter": {
+                          "type": "null",
+                          "example": null
+                        },
+                        "sort": {
+                          "type": "null",
+                          "example": null
+                        },
+                        "available_cuisines": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 1057
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "example": "Balık ve Deniz Ürünleri"
+                              },
+                              "count": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "example": 12
+                              }
+                            }
+                          }
+                        },
+                        "fetched_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "example": "2026-11-27T17:43:41.431Z"
+                        },
+                        "age": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "example": 0
                         }
                       }
+                    },
+                    "cached": {
+                      "type": "boolean",
+                      "description": "Whether this answer was served from the stored copy."
+                    },
+                    "source": {
+                      "description": "Where the data was read from."
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "offset": {
+                          "type": "integer"
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "has_more": {
+                          "type": "boolean"
+                        },
+                        "next_cursor": {
+                          "$ref": "#/components/schemas/NextCursor"
+                        }
+                      }
+                    },
+                    "fetched_at": {
+                      "$ref": "#/components/schemas/FetchedAt"
+                    },
+                    "age": {
+                      "$ref": "#/components/schemas/Age"
                     }
-                  }
+                  },
+                  "required": [
+                    "data",
+                    "cached",
+                    "source"
+                  ]
                 }
               }
             }
@@ -965,6 +1458,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountSuspended"
+          },
+          "410": {
+            "$ref": "#/components/responses/CursorExpired"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -982,6 +1478,37 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Your maviapi API key, sent as `Authorization: Bearer <key>`. Create one at https://maviapi.com/dashboard/keys."
+      }
+    },
+    "parameters": {
+      "Fields": {
+        "name": "fields",
+        "in": "query",
+        "required": false,
+        "description": "Row fields to keep in a list answer, comma separated (at most 50). A dot reaches into an object, or into each object of an array (venue.city). A name no row has is a 400 that lists the fields a row has.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "description": "pagination.next_cursor of the previous page, sent with the same other params: the next page of the same stored copy of the list, so a walk never skips or repeats a row when the cache refreshes or the site reorders. A cursor for other params is 400 invalid_cursor; a copy that is gone is 410 cursor_expired (start again without cursor).",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "MaxAge": {
+        "name": "max_age",
+        "in": "query",
+        "required": false,
+        "description": "Serve a stored answer only when it was read at most this many seconds ago (0 to 86400); older, the site is read again. 0 is refresh=true. Any other value is 400 invalid_max_age.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        }
       }
     },
     "schemas": {
@@ -1006,6 +1533,30 @@
             "description": "Whether the same request may succeed later without any change. When true, wait the seconds in `Retry-After` (if sent) first."
           }
         }
+      },
+      "FetchedAt": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date-time",
+        "description": "When this data was read from the site (ISO 8601, UTC). Also in the x-maviapi-fetched-at header.",
+        "example": "2026-11-25T09:30:00.000Z"
+      },
+      "Age": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "Seconds since fetched_at: 0 for a fresh read, more for a stored answer. Also in the Age header.",
+        "example": 0
+      },
+      "NextCursor": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Send as `cursor`, with the same other params, for the next page of the same copy of the list; null on the last page."
       }
     },
     "responses": {
@@ -1111,6 +1662,21 @@
               "error": "scrape_failed",
               "message": "The upstream source could not be fetched",
               "retryable": true
+            }
+          }
+        }
+      },
+      "CursorExpired": {
+        "description": "The stored copy of the list this cursor walks is gone. Start the list again without cursor.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "cursor_expired",
+              "message": "The copy of the list this cursor walks is gone. Start the list again without cursor.",
+              "retryable": false
             }
           }
         }

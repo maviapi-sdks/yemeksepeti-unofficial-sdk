@@ -18,150 +18,180 @@ export declare class ApiError extends Error {
 
 export interface ExploreParams {
   /**
-   * City to deliver to (ignored if lat/lng are given). One of: istanbul, ankara, izmir,
-   * bursa, antalya, adana, gaziantep, konya
+   * city to deliver to (centre of the city); ignored when lat and lng are given. One of:
+   * istanbul, ankara, izmir, bursa, antalya, adana, gaziantep, konya
    */
   "city"?: string;
   /**
-   * Latitude (overrides city)
+   * latitude of the delivery point (overrides city, needs lng)
    */
-  "lat"?: number;
+  "lat"?: string;
   /**
-   * Longitude (overrides city)
+   * longitude of the delivery point (overrides city, needs lat)
    */
-  "lng"?: number;
+  "lng"?: string;
   /**
-   * Filter by cuisine: a numeric cuisine id or a name (e.g. 'Burger', 'Pizza'). See
-   * available_cuisines in the response for valid values
+   * cuisine filter, a numeric cuisine id or a name such as 'Burger' or 'Pizza'
    */
   "cuisine"?: string;
   /**
-   * Sort order for the results. One of: , rating, delivery_time, distance,
-   * minimum_order_amount
+   * '' (site default), 'rating' (highest first), 'delivery_time', 'distance' (nearest
+   * first) or 'minimum_order_amount' (lowest first). One of: , rating, delivery_time,
+   * distance, minimum_order_amount
    */
   "sort"?: string;
   /**
-   * Attach the full menu to the top results
+   * true to attach the full menu to the top results
    */
   "menu"?: boolean;
   /**
-   * How many top restaurants to enrich with their menu (max 3). One of: 1, 2, 3
+   * how many of the top results get their menu attached (1 to 3)
    */
   "menuCount"?: number;
+  /**
+   * Rows in one page, 1 to 60 (default 30)
+   */
   "limit"?: number;
+  /**
+   * Rows to skip before the page starts (default 0)
+   */
   "offset"?: number;
-  "refresh"?: boolean;
+  undefined?: string;
+  undefined?: string;
+  undefined?: string;
 }
 
 export interface RestaurantByCodeParams {
   /**
-   * Restaurant vendor code (the `code` field from /restaurants, e.g. 'frtm'). Path
-   * parameter
+   * restaurant vendor code, the `code` field from /restaurants (e.g. 'frtm')
    */
   "code": string;
   /**
-   * Max categories per page
+   * Rows in one page, 1 to 200 (default 200)
    */
   "limit"?: number;
-  "offset"?: number;
   /**
-   * Bypass and repopulate the cache
+   * Rows to skip before the page starts (default 0)
    */
-  "refresh"?: boolean;
+  "offset"?: number;
+  undefined?: string;
+  undefined?: string;
+  undefined?: string;
 }
 
 export interface RestaurantsParams {
   /**
-   * City to deliver to (ignored if lat/lng are given). One of: istanbul, ankara, izmir,
-   * bursa, antalya, adana, gaziantep, konya
+   * city to deliver to (centre of the city); ignored when lat and lng are given. One of:
+   * istanbul, ankara, izmir, bursa, antalya, adana, gaziantep, konya
    */
   "city"?: string;
   /**
-   * Latitude (overrides city)
+   * latitude of the delivery point (overrides city, needs lng)
    */
-  "lat"?: number;
+  "lat"?: string;
   /**
-   * Longitude (overrides city)
+   * longitude of the delivery point (overrides city, needs lat)
    */
-  "lng"?: number;
+  "lng"?: string;
   /**
-   * Filter by cuisine: a numeric cuisine id or a name (e.g. 'Burger', 'Pizza'). See
-   * available_cuisines in the response for valid values
+   * cuisine filter, a numeric cuisine id or a name such as 'Burger' or 'Pizza' (see the
+   * id / name of available_cuisines)
    */
   "cuisine"?: string;
   /**
-   * Sort order for the results. One of: , rating, delivery_time, distance,
-   * minimum_order_amount
+   * '' (site default), 'rating' (highest first), 'delivery_time', 'distance' (nearest
+   * first) or 'minimum_order_amount' (lowest first). One of: , rating, delivery_time,
+   * distance, minimum_order_amount
    */
   "sort"?: string;
   /**
-   * Page size (max 60)
+   * Rows in one page, 1 to 60 (default 30)
    */
   "limit"?: number;
   /**
-   * Items to skip
+   * Rows to skip before the page starts (default 0)
    */
   "offset"?: number;
-  /**
-   * Bypass and repopulate the cache
-   */
-  "refresh"?: boolean;
+  undefined?: string;
+  undefined?: string;
+  undefined?: string;
 }
 
 export declare class YemeksepetiClient {
   constructor(options?: ClientOptions);
   request(path: string, params?: Record<string, unknown>, required?: string[]): Promise<Record<string, any>>;
   /**
-   * Discover restaurants for a location and optionally attach the top results' full
-   * menus in one call.
+   * The top 60 restaurants (in the chosen sort) delivering to a location (same rows as
+   * /restaurants), optionally with the full menu (categories and products with prices)
+   * attached as `menu` to the first results; also returns the total count, location,
+   * applied cuisine filter and sort, and how many rows got a menu (menu_enriched).
+   *
+   * Each successful request uses 5 credits.
    *
    * Parameters:
-   *   city (string): City to deliver to (ignored if lat/lng are given). One of:
-   *     istanbul, ankara, izmir, bursa, antalya, adana, gaziantep, konya
-   *   lat (number): Latitude (overrides city)
-   *   lng (number): Longitude (overrides city)
-   *   cuisine (string): Filter by cuisine: a numeric cuisine id or a name (e.g.
-   *     'Burger', 'Pizza'). See available_cuisines in the response for valid values
-   *   sort (string): Sort order for the results. One of: , rating, delivery_time,
-   *     distance, minimum_order_amount
-   *   menu (boolean): Attach the full menu to the top results
-   *   menuCount (integer): How many top restaurants to enrich with their menu (max 3).
-   *     One of: 1, 2, 3
-   *   limit (integer)
-   *   offset (integer)
-   *   refresh (boolean)
+   *   city (string): city to deliver to (centre of the city); ignored when lat and lng
+   *     are given. One of: istanbul, ankara, izmir, bursa, antalya, adana, gaziantep,
+   *     konya
+   *   lat (string): latitude of the delivery point (overrides city, needs lng)
+   *   lng (string): longitude of the delivery point (overrides city, needs lat)
+   *   cuisine (string): cuisine filter, a numeric cuisine id or a name such as
+   *     'Burger' or 'Pizza'
+   *   sort (string): '' (site default), 'rating' (highest first), 'delivery_time',
+   *     'distance' (nearest first) or 'minimum_order_amount' (lowest first). One of: ,
+   *     rating, delivery_time, distance, minimum_order_amount
+   *   menu (boolean): true to attach the full menu to the top results
+   *   menuCount (integer): how many of the top results get their menu attached (1 to
+   *     3)
+   *   limit (integer): Rows in one page, 1 to 60 (default 30)
+   *   offset (integer): Rows to skip before the page starts (default 0)
+   *   undefined (string)
+   *   undefined (string)
+   *   undefined (string)
    */
   explore(params?: ExploreParams): Promise<Record<string, any>>;
   /**
-   * Full menu of one restaurant by vendor code: categories, products, descriptions,
-   * images and prices (TRY, incl. discounts).
+   * Full delivery menu of one restaurant: its name, menu name, daily opening hours
+   * (local Istanbul time), and every category with its products (id, name, description,
+   * image, price in TRY, discounted price when a discount applies, otherwise null, and
+   * sold-out flag).
    *
-   * Each successful request uses 10 credits.
+   * Each successful request uses 5 credits.
    *
    * Parameters:
-   *   code (string, required): Restaurant vendor code (the `code` field from
-   *     /restaurants, e.g. 'frtm'). Path parameter
-   *   limit (integer): Max categories per page
-   *   offset (integer)
-   *   refresh (boolean): Bypass and repopulate the cache
+   *   code (string, required): restaurant vendor code, the `code` field from
+   *     /restaurants (e.g. 'frtm')
+   *   limit (integer): Rows in one page, 1 to 200 (default 200)
+   *   offset (integer): Rows to skip before the page starts (default 0)
+   *   undefined (string)
+   *   undefined (string)
+   *   undefined (string)
    */
   restaurantByCode(params: RestaurantByCodeParams): Promise<Record<string, any>>;
   /**
-   * List and filter restaurants delivering to a location (by city or lat/lng). Filter by
-   * cuisine (id or name) and sort; paginated.
+   * The top 60 restaurants (in the chosen sort) delivering to a location, with rating,
+   * cuisines, address, coordinates, distance, minimum order, delivery fee/time,
+   * availability flags and images; plus the total count, the applied cuisine filter and
+   * sort, and the cuisines available there as a list available_cuisines of {id, name,
+   * count} objects (count = restaurants of that cuisine at the location).
+   *
+   * Each successful request uses 5 credits.
    *
    * Parameters:
-   *   city (string): City to deliver to (ignored if lat/lng are given). One of:
-   *     istanbul, ankara, izmir, bursa, antalya, adana, gaziantep, konya
-   *   lat (number): Latitude (overrides city)
-   *   lng (number): Longitude (overrides city)
-   *   cuisine (string): Filter by cuisine: a numeric cuisine id or a name (e.g.
-   *     'Burger', 'Pizza'). See available_cuisines in the response for valid values
-   *   sort (string): Sort order for the results. One of: , rating, delivery_time,
-   *     distance, minimum_order_amount
-   *   limit (integer): Page size (max 60)
-   *   offset (integer): Items to skip
-   *   refresh (boolean): Bypass and repopulate the cache
+   *   city (string): city to deliver to (centre of the city); ignored when lat and lng
+   *     are given. One of: istanbul, ankara, izmir, bursa, antalya, adana, gaziantep,
+   *     konya
+   *   lat (string): latitude of the delivery point (overrides city, needs lng)
+   *   lng (string): longitude of the delivery point (overrides city, needs lat)
+   *   cuisine (string): cuisine filter, a numeric cuisine id or a name such as
+   *     'Burger' or 'Pizza' (see the id / name of available_cuisines)
+   *   sort (string): '' (site default), 'rating' (highest first), 'delivery_time',
+   *     'distance' (nearest first) or 'minimum_order_amount' (lowest first). One of: ,
+   *     rating, delivery_time, distance, minimum_order_amount
+   *   limit (integer): Rows in one page, 1 to 60 (default 30)
+   *   offset (integer): Rows to skip before the page starts (default 0)
+   *   undefined (string)
+   *   undefined (string)
+   *   undefined (string)
    */
   restaurants(params?: RestaurantsParams): Promise<Record<string, any>>;
 }

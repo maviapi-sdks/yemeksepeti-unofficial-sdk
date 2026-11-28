@@ -29,26 +29,37 @@ export class YemeksepetiClient {
   }
 
   /**
-   * Discover restaurants for a location and optionally attach the top results' full
-   * menus in one call.
+   * The top 60 restaurants (in the chosen sort) delivering to a location (same rows as
+   * /restaurants), optionally with the full menu (categories and products with prices)
+   * attached as `menu` to the first results; also returns the total count, location,
+   * applied cuisine filter and sort, and how many rows got a menu (menu_enriched).
+   *
+   * Each successful request uses 5 credits.
    */
   explore(params = {}) {
     return this.request("/explore", params, []);
   }
 
   /**
-   * Full menu of one restaurant by vendor code: categories, products, descriptions,
-   * images and prices (TRY, incl. discounts).
+   * Full delivery menu of one restaurant: its name, menu name, daily opening hours
+   * (local Istanbul time), and every category with its products (id, name, description,
+   * image, price in TRY, discounted price when a discount applies, otherwise null, and
+   * sold-out flag).
    *
-   * Each successful request uses 10 credits.
+   * Each successful request uses 5 credits.
    */
   restaurantByCode(params) {
     return this.request("/restaurant/{code}", params, ["code"]);
   }
 
   /**
-   * List and filter restaurants delivering to a location (by city or lat/lng). Filter by
-   * cuisine (id or name) and sort; paginated.
+   * The top 60 restaurants (in the chosen sort) delivering to a location, with rating,
+   * cuisines, address, coordinates, distance, minimum order, delivery fee/time,
+   * availability flags and images; plus the total count, the applied cuisine filter and
+   * sort, and the cuisines available there as a list available_cuisines of {id, name,
+   * count} objects (count = restaurants of that cuisine at the location).
+   *
+   * Each successful request uses 5 credits.
    */
   restaurants(params = {}) {
     return this.request("/restaurants", params, []);

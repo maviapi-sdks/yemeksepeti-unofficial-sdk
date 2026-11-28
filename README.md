@@ -152,9 +152,9 @@ Console.WriteLine(result);
 
 | Endpoint | What it returns | Credits per call |
 |---|---|---|
-| [`GET /explore`](#get-explore) | Discover restaurants for a location and optionally attach the top results' full menus in one call. | 1 |
-| [`GET /restaurant/{code}`](#get-restaurantcode) | Full menu of one restaurant by vendor code: categories, products, descriptions, images and prices (TRY, incl. | 10 |
-| [`GET /restaurants`](#get-restaurants) | List and filter restaurants delivering to a location (by city or lat/lng). | 1 |
+| [`GET /explore`](#get-explore) | The top 60 restaurants (in the chosen sort) delivering to a location (same rows as /restaurants), optionally with the full menu (categories and products with prices) attached as `menu` to the first results; also returns the total count, location, applied cuisine filter and sort, and how many rows got a menu (menu_enriched). | 5 |
+| [`GET /restaurant/{code}`](#get-restaurantcode) | Full delivery menu of one restaurant: its name, menu name, daily opening hours (local Istanbul time), and every category with its products (id, name, description, image, price in TRY, discounted price when a discount applies, otherwise null, and sold-out flag). | 5 |
+| [`GET /restaurants`](#get-restaurants) | The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, address, coordinates, distance, minimum order, delivery fee/time, availability flags and images; plus the total count, the applied cuisine filter and sort, and the cuisines available there as a list available_cuisines of {id, name, count} objects (count = restaurants of that cuisine at the location). | 5 |
 
 Try each one in the browser on the [Yemeksepeti API page](https://maviapi.com/apis/yemeksepeti?utm_source=github&utm_medium=readme&utm_campaign=sdk-yemeksepeti).
 
@@ -172,6 +172,7 @@ A request the API answers with an error status raises an `ApiError` (in Go, retu
 | 401 | `missing_api_key` | No API key was sent, or the key is invalid or revoked (`missing_api_key`, `invalid_api_key`). |
 | 402 | `credit_limit_reached` | The plan's credits for this period are used up. |
 | 403 | `account_banned` | The account that owns the key is suspended. |
+| 410 | `cursor_expired` | The stored copy of the list this cursor walks is gone. Start the list again without cursor. |
 | 429 | `rate_limited` | Too many requests for this key (`rate_limited`), or too many at once for its plan (`concurrency_limited`). Wait the number of seconds in `Retry-After`. |
 | 502 | `scrape_failed` | The source site could not be read this time. Retrying later usually works. |
 
@@ -181,22 +182,26 @@ Base URL: `https://api.maviapi.com/v1/sites/yemeksepeti`. API version 2026-11-27
 
 ### `GET /explore`
 
-Discover restaurants for a location and optionally attach the top results' full menus in one call.
+The top 60 restaurants (in the chosen sort) delivering to a location (same rows as /restaurants), optionally with the full menu (categories and products with prices) attached as `menu` to the first results; also returns the total count, location, applied cuisine filter and sort, and how many rows got a menu (menu_enriched).
+
+Each successful request uses 5 credits.
 
 Methods: `explore` (Python, JavaScript/TypeScript, PHP, Ruby, Java) · `Explore` (Go) · `ExploreAsync` (C#)
 
 Parameters:
 
-- `city` (string, optional): City to deliver to (ignored if lat/lng are given). One of: `istanbul`, `ankara`, `izmir`, `bursa`, `antalya`, `adana`, `gaziantep`, `konya`. Example: `istanbul`.
-- `lat` (number, optional): Latitude (overrides city). Example: `41.0082`.
-- `lng` (number, optional): Longitude (overrides city). Example: `28.9784`.
-- `cuisine` (string, optional): Filter by cuisine: a numeric cuisine id or a name (e.g. 'Burger', 'Pizza'). See available_cuisines in the response for valid values. Example: `Burger`.
-- `sort` (string, optional): Sort order for the results. One of: ``, `rating`, `delivery_time`, `distance`, `minimum_order_amount`. Example: `rating`.
-- `menu` (boolean, optional): Attach the full menu to the top results. Example: `true`.
-- `menuCount` (integer, optional): How many top restaurants to enrich with their menu (max 3). One of: `1`, `2`, `3`. Example: `2`.
-- `limit` (integer, optional): Example: `30`.
-- `offset` (integer, optional): Example: `0`.
-- `refresh` (boolean, optional): Example: `false`.
+- `city` (string, optional): city to deliver to (centre of the city); ignored when lat and lng are given. One of: `istanbul`, `ankara`, `izmir`, `bursa`, `antalya`, `adana`, `gaziantep`, `konya`. Example: `istanbul`.
+- `lat` (string, optional): latitude of the delivery point (overrides city, needs lng).
+- `lng` (string, optional): longitude of the delivery point (overrides city, needs lat).
+- `cuisine` (string, optional): cuisine filter, a numeric cuisine id or a name such as 'Burger' or 'Pizza'.
+- `sort` (string, optional): '' (site default), 'rating' (highest first), 'delivery_time', 'distance' (nearest first) or 'minimum_order_amount' (lowest first). One of: ``, `rating`, `delivery_time`, `distance`, `minimum_order_amount`.
+- `menu` (boolean, optional): true to attach the full menu to the top results. Example: `false`.
+- `menuCount` (integer, optional): how many of the top results get their menu attached (1 to 3). Example: `2`.
+- `limit` (integer, optional): Rows in one page, 1 to 60 (default 30).
+- `offset` (integer, optional): Rows to skip before the page starts (default 0).
+- `undefined` (string, optional)
+- `undefined` (string, optional)
+- `undefined` (string, optional)
 
 <details>
 <summary>Example response</summary>
@@ -206,82 +211,65 @@ Parameters:
   "data": {
     "restaurants": [
       {
-        "code": "frtm",
-        "id": 272240,
-        "name": "Helvacı Ali",
-        "rating": 3.9,
-        "review_count": 205,
+        "code": "v26v",
+        "id": 76416,
+        "name": "Üçler Urfa Kebap",
+        "rating": 4.1,
+        "review_count": 23876,
         "cuisines": [
-          "Tatlı"
+          "Kebap & Türk Mutfağı"
         ],
-        "primary_cuisine": "Tatlı",
-        "budget": 1,
-        "address": "Hasfırın Cd. 13/B",
+        "primary_cuisine": "Kebap & Türk Mutfağı",
+        "budget": 2,
+        "address": "Başvekil Cad.No:52",
         "city": "Istanbul",
-        "latitude": 41.043,
-        "longitude": 29.006,
-        "distance_km": 3.862,
-        "minimum_order_amount": 0,
+        "latitude": 41.012714,
+        "longitude": 28.931572,
+        "distance_km": 3.961,
+        "minimum_order_amount": 1750,
         "delivery_fee": 0,
-        "delivery_time_minutes": 30,
+        "delivery_time_minutes": null,
         "currency": "TRY",
         "is_delivery_available": true,
-        "is_pickup_available": false,
+        "is_pickup_available": true,
         "is_open": true,
         "has_online_payment": false,
-        "has_discount": true,
+        "has_discount": false,
         "logo": null,
-        "hero_image": "https://images.deliveryhero.io/image/fd-tr/LH/frtm-listing.jpg",
-        "url": "https://www.yemeksepeti.com/restaurant/frtm/helvaci-ali-frtm",
-        "menu": {
-          "code": "frtm",
-          "category_count": 7,
-          "product_count": 56,
-          "categories": [
-            {
-              "id": "6033167",
-              "name": "Ambalajlı Ürünler",
-              "description": null,
-              "product_count": 4,
-              "products": [
-                {
-                  "id": "73934913",
-                  "name": "Kestane Şekeri (500 gr.)",
-                  "description": "500 gr. olarak servis edilir.",
-                  "image": "https://images.deliveryhero.io/image/fd-tr/Products/73934913.jpg",
-                  "price": 740,
-                  "discounted_price": 592,
-                  "is_sold_out": false
-                }
-              ]
-            }
-          ]
-        }
+        "hero_image": "https://images.deliveryhero.io/image/fd-tr/LH/v26v-listing.jpg",
+        "url": "https://www.yemeksepeti.com/restaurant/v26v/ucler-urfa-kebap"
       }
     ],
-    "total": 2285,
-    "count": 30,
+    "total": 60,
+    "count": 60,
     "location": {
       "latitude": 41.0082,
       "longitude": 28.9784,
       "city": "istanbul"
     },
-    "cuisine_filter": {
-      "input": "Pizza",
-      "resolved_id": "1064"
-    },
+    "cuisine_filter": null,
     "sort": null,
-    "menu_enriched": 2
+    "menu_enriched": 0,
+    "pagination": {
+      "count": 60,
+      "has_more": false,
+      "next_cursor": null
+    },
+    "fetched_at": "2026-11-27T17:43:42.585Z",
+    "age": 0
   },
-  "cached": false,
-  "source": "yemeksepeti:combo",
+  "cached": null,
+  "source": null,
   "pagination": {
-    "total": 60,
-    "limit": 30,
-    "offset": 0,
-    "count": 30,
-    "has_more": true
-  }
+    "total": null,
+    "limit": null,
+    "offset": null,
+    "count": null,
+    "has_more": null,
+    "next_cursor": null
+  },
+  "fetched_at": null,
+  "age": null
 }
 ```
 
@@ -289,18 +277,20 @@ Parameters:
 
 ### `GET /restaurant/{code}`
 
-Full menu of one restaurant by vendor code: categories, products, descriptions, images and prices (TRY, incl. discounts).
+Full delivery menu of one restaurant: its name, menu name, daily opening hours (local Istanbul time), and every category with its products (id, name, description, image, price in TRY, discounted price when a discount applies, otherwise null, and sold-out flag).
 
-Each successful request uses 10 credits.
+Each successful request uses 5 credits.
 
 Methods: `restaurant_by_code` (Python, Ruby) · `restaurantByCode` (JavaScript/TypeScript, PHP, Java) · `RestaurantByCode` (Go) · `RestaurantByCodeAsync` (C#)
 
 Parameters:
 
-- `code` (string, required, in the path): Restaurant vendor code (the `code` field from /restaurants, e.g. 'frtm'). Path parameter. Example: `frtm`.
-- `limit` (integer, optional): Max categories per page. Example: `200`.
-- `offset` (integer, optional): Example: `0`.
-- `refresh` (boolean, optional): Bypass and repopulate the cache. Example: `false`.
+- `code` (string, required, in the path): restaurant vendor code, the `code` field from /restaurants (e.g. 'frtm'). Example: `frtm`.
+- `limit` (integer, optional): Rows in one page, 1 to 200 (default 200).
+- `offset` (integer, optional): Rows to skip before the page starts (default 0).
+- `undefined` (string, optional)
+- `undefined` (string, optional)
+- `undefined` (string, optional)
 
 <details>
 <summary>Example response</summary>
@@ -316,37 +306,47 @@ Parameters:
       "end": "23:30:00"
     },
     "currency": "TRY",
-    "category_count": 7,
-    "product_count": 56,
+    "category_count": 6,
+    "product_count": 43,
     "categories": [
       {
         "id": "6033167",
         "name": "Ambalajlı Ürünler",
         "description": null,
-        "product_count": 4,
+        "product_count": 3,
         "products": [
           {
             "id": "73934913",
             "name": "Kestane Şekeri (500 gr.)",
             "description": "500 gr. olarak servis edilir.",
-            "image": "https://images.deliveryhero.io/image/fd-tr/Products/73934913.jpg",
+            "image": "https://yemeksepeti.dhmedia.io/image/fd-tr/Products/73934913.jpg",
             "price": 740,
-            "discounted_price": 592,
+            "discounted_price": null,
             "is_sold_out": false
           }
         ]
       }
-    ]
+    ],
+    "pagination": {
+      "count": 6,
+      "has_more": false,
+      "next_cursor": null
+    },
+    "fetched_at": "2026-11-27T17:43:41.737Z",
+    "age": 0
   },
-  "cached": false,
-  "source": "https://www.yemeksepeti.com/restaurant/frtm/x",
+  "cached": null,
+  "source": null,
   "pagination": {
-    "total": 60,
-    "limit": 30,
-    "offset": 0,
-    "count": 30,
-    "has_more": true
-  }
+    "total": null,
+    "limit": null,
+    "offset": null,
+    "count": null,
+    "has_more": null,
+    "next_cursor": null
+  },
+  "fetched_at": null,
+  "age": null
 }
 ```
 
@@ -354,20 +354,24 @@ Parameters:
 
 ### `GET /restaurants`
 
-List and filter restaurants delivering to a location (by city or lat/lng). Filter by cuisine (id or name) and sort; paginated.
+The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, address, coordinates, distance, minimum order, delivery fee/time, availability flags and images; plus the total count, the applied cuisine filter and sort, and the cuisines available there as a list available_cuisines of {id, name, count} objects (count = restaurants of that cuisine at the location).
+
+Each successful request uses 5 credits.
 
 Methods: `restaurants` (Python, JavaScript/TypeScript, PHP, Ruby, Java) · `Restaurants` (Go) · `RestaurantsAsync` (C#)
 
 Parameters:
 
-- `city` (string, optional): City to deliver to (ignored if lat/lng are given). One of: `istanbul`, `ankara`, `izmir`, `bursa`, `antalya`, `adana`, `gaziantep`, `konya`. Example: `istanbul`.
-- `lat` (number, optional): Latitude (overrides city). Example: `41.0082`.
-- `lng` (number, optional): Longitude (overrides city). Example: `28.9784`.
-- `cuisine` (string, optional): Filter by cuisine: a numeric cuisine id or a name (e.g. 'Burger', 'Pizza'). See available_cuisines in the response for valid values. Example: `Burger`.
-- `sort` (string, optional): Sort order for the results. One of: ``, `rating`, `delivery_time`, `distance`, `minimum_order_amount`. Example: `rating`.
-- `limit` (integer, optional): Page size (max 60). Example: `30`.
-- `offset` (integer, optional): Items to skip. Example: `0`.
-- `refresh` (boolean, optional): Bypass and repopulate the cache. Example: `false`.
+- `city` (string, optional): city to deliver to (centre of the city); ignored when lat and lng are given. One of: `istanbul`, `ankara`, `izmir`, `bursa`, `antalya`, `adana`, `gaziantep`, `konya`. Example: `istanbul`.
+- `lat` (string, optional): latitude of the delivery point (overrides city, needs lng).
+- `lng` (string, optional): longitude of the delivery point (overrides city, needs lat).
+- `cuisine` (string, optional): cuisine filter, a numeric cuisine id or a name such as 'Burger' or 'Pizza' (see the id / name of available_cuisines).
+- `sort` (string, optional): '' (site default), 'rating' (highest first), 'delivery_time', 'distance' (nearest first) or 'minimum_order_amount' (lowest first). One of: ``, `rating`, `delivery_time`, `distance`, `minimum_order_amount`.
+- `limit` (integer, optional): Rows in one page, 1 to 60 (default 30).
+- `offset` (integer, optional): Rows to skip before the page starts (default 0).
+- `undefined` (string, optional)
+- `undefined` (string, optional)
+- `undefined` (string, optional)
 
 <details>
 <summary>Example response</summary>
@@ -377,60 +381,66 @@ Parameters:
   "data": {
     "restaurants": [
       {
-        "code": "frtm",
-        "id": 272240,
-        "name": "Helvacı Ali",
-        "rating": 3.9,
-        "review_count": 205,
+        "code": "awhi",
+        "id": 125626,
+        "name": "Eyüp Sultan Sofrası",
+        "rating": 4.5,
+        "review_count": 9621,
         "cuisines": [
-          "Tatlı"
+          "Pide & Lahmacun"
         ],
-        "primary_cuisine": "Tatlı",
-        "budget": 1,
-        "address": "Hasfırın Cd. 13/B",
+        "primary_cuisine": "Kebap & Türk Mutfağı",
+        "budget": 2,
+        "address": "İmrahor İlyasbey Cd. No:68,  Yedikule mah",
         "city": "Istanbul",
-        "latitude": 41.043,
-        "longitude": 29.006,
-        "distance_km": 3.862,
-        "minimum_order_amount": 0,
+        "latitude": 40.9969589,
+        "longitude": 28.928087,
+        "distance_km": 4.403,
+        "minimum_order_amount": 490,
         "delivery_fee": 0,
-        "delivery_time_minutes": 30,
+        "delivery_time_minutes": null,
         "currency": "TRY",
         "is_delivery_available": true,
         "is_pickup_available": false,
         "is_open": true,
         "has_online_payment": false,
-        "has_discount": true,
+        "has_discount": false,
         "logo": null,
-        "hero_image": "https://images.deliveryhero.io/image/fd-tr/LH/frtm-listing.jpg",
-        "url": "https://www.yemeksepeti.com/restaurant/frtm/helvaci-ali-frtm"
+        "hero_image": "https://images.deliveryhero.io/image/fd-tr/LH/awhi-listing.jpg",
+        "url": "https://www.yemeksepeti.com/restaurant/awhi/eyup-sultan-sofrasi-awhi"
       }
     ],
-    "total": 2285,
-    "count": 30,
+    "total": 60,
+    "count": 60,
     "location": {
       "latitude": 41.0082,
       "longitude": 28.9784,
       "city": "istanbul"
     },
-    "cuisine_filter": {
-      "input": "Burger",
-      "resolved_id": "1058"
-    },
-    "sort": "rating",
+    "cuisine_filter": null,
+    "sort": null,
     "available_cuisines": [
-      null
-    ]
+      {
+        "id": 1057,
+        "name": "Balık ve Deniz Ürünleri",
+        "count": 12
+      }
+    ],
+    "fetched_at": "2026-11-27T17:43:41.431Z",
+    "age": 0
   },
-  "cached": false,
-  "source": "yemeksepeti:disco",
+  "cached": null,
+  "source": null,
   "pagination": {
-    "total": 60,
-    "limit": 30,
-    "offset": 0,
-    "count": 30,
-    "has_more": true
-  }
+    "total": null,
+    "limit": null,
+    "offset": null,
+    "count": null,
+    "has_more": null,
+    "next_cursor": null
+  },
+  "fetched_at": null,
+  "age": null
 }
 ```
 
@@ -443,7 +453,7 @@ Parameters:
 - [maviapi MCP server](https://maviapi.com/docs#mcp): the same API as tools for Claude, Cursor and other AI agents.
 - [All maviapi APIs](https://maviapi.com/apis?utm_source=github&utm_medium=readme&utm_campaign=sdk-yemeksepeti). Need a website that is not there? [Ask for it](https://maviapi.com/?utm_source=github&utm_medium=readme&utm_campaign=sdk-yemeksepeti) and get an API for it.
 
-Other unofficial SDKs: [Airbnb](https://github.com/maviapi-sdks/airbnb-unofficial-sdk) · [Booking.com](https://github.com/maviapi-sdks/booking-unofficial-sdk) · [FlightList](https://github.com/maviapi-sdks/flightlist-unofficial-sdk) · [GetYourGuide](https://github.com/maviapi-sdks/getyourguide-unofficial-sdk) · [Google Search](https://github.com/maviapi-sdks/google-search-unofficial-sdk) · [Kiwi.com](https://github.com/maviapi-sdks/kiwi-unofficial-sdk) · [MarineTraffic](https://github.com/maviapi-sdks/marinetraffic-unofficial-sdk) · [Speedtest](https://github.com/maviapi-sdks/speedtest-unofficial-sdk) · [Trainline](https://github.com/maviapi-sdks/trainline-unofficial-sdk) · [Trendyol](https://github.com/maviapi-sdks/trendyol-unofficial-sdk) · [Tripadvisor](https://github.com/maviapi-sdks/tripadvisor-unofficial-sdk)
+Other unofficial SDKs: [Airbnb](https://github.com/maviapi-sdks/airbnb-unofficial-sdk) · [Booking.com](https://github.com/maviapi-sdks/booking-unofficial-sdk) · [FlightList](https://github.com/maviapi-sdks/flightlist-unofficial-sdk) · [GetYourGuide](https://github.com/maviapi-sdks/getyourguide-unofficial-sdk) · [Google Search](https://github.com/maviapi-sdks/google-search-unofficial-sdk) · [Kiwi.com](https://github.com/maviapi-sdks/kiwi-unofficial-sdk) · [Madrid Cultural Agenda](https://github.com/maviapi-sdks/madrid-cultural-agenda-unofficial-sdk) · [MarineTraffic](https://github.com/maviapi-sdks/marinetraffic-unofficial-sdk) · [Speedtest](https://github.com/maviapi-sdks/speedtest-unofficial-sdk) · [Trainline](https://github.com/maviapi-sdks/trainline-unofficial-sdk) · [Trendyol](https://github.com/maviapi-sdks/trendyol-unofficial-sdk) · [Tripadvisor](https://github.com/maviapi-sdks/tripadvisor-unofficial-sdk)
 
 ## License
 
