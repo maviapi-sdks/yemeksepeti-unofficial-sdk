@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Yemeksepeti API",
-    "version": "2026-11-27",
+    "version": "2026-12-02",
     "description": "Discover restaurants, browse menus and prices on Yemeksepeti — Turkey's Delivery Hero food-delivery platform.\n\nEvery request needs an API key in the `Authorization: Bearer <key>` header. Create one at https://maviapi.com/dashboard/keys. A successful request uses one credit, unless its operation says more (`x-credits`). That price covers 200 rows (or the operation's `x-credits-rows`); a request that returns more pays it again for each further page of that many rows. The `x-maviapi-credits` response header says what a request cost. A query param an operation does not take is ignored and named in the `x-maviapi-unknown-params` response header; send the `x-maviapi-strict: 1` request header to have such a request refused with a free `400 unknown_param` instead.\n\nEndpoint reference with live examples: https://maviapi.com/apis/yemeksepeti",
     "termsOfService": "https://maviapi.com/terms"
   },
@@ -25,7 +25,7 @@
       "get": {
         "operationId": "explore",
         "summary": "Explore",
-        "description": "The top 60 restaurants (in the chosen sort) delivering to a location (same rows as /restaurants), optionally with the full menu (categories and products with prices) attached as `menu` to the first results; also returns the total count, location, applied cuisine filter and sort, and how many rows got a menu (menu_enriched).\n\nEach successful request uses 5 credits.",
+        "description": "The top 60 restaurants delivering to a location (same rows as /restaurants), optionally with the full menu on the first results.\n\nThe menu (categories and products with prices) is attached as `menu`. Also returns the total count, location, applied cuisine filter and sort, and menu_enriched (how many rows got a menu).\n\nEach successful request uses 5 credits.",
         "x-credits": 5,
         "parameters": [
           {
@@ -577,7 +577,7 @@
       "get": {
         "operationId": "restaurantByCode",
         "summary": "Restaurant",
-        "description": "Full delivery menu of one restaurant: its name, menu name, daily opening hours (local Istanbul time), and every category with its products (id, name, description, image, price in TRY, discounted price when a discount applies, otherwise null, and sold-out flag).\n\nEach successful request uses 5 credits.",
+        "description": "Full delivery menu of one restaurant: opening hours and every category with its products and prices.\n\nOpening hours are in local Istanbul time. Prices are in TRY; the discounted price is null unless a discount applies.\n\nEach successful request uses 5 credits.",
         "x-credits": 5,
         "parameters": [
           {
@@ -946,7 +946,7 @@
       "get": {
         "operationId": "restaurants",
         "summary": "Restaurants",
-        "description": "The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, address, coordinates, distance, minimum order, delivery fee/time, availability flags and images; plus the total count, the applied cuisine filter and sort, and the cuisines available there as a list available_cuisines of {id, name, count} objects (count = restaurants of that cuisine at the location).\n\nEach successful request uses 5 credits.",
+        "description": "The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, fees and delivery time.\n\nAlso returns the total count, the applied cuisine filter and sort, and available_cuisines, a list of {id, name, count} (count = restaurants of that cuisine at the location).\n\nEach successful request uses 5 credits.",
         "x-credits": 5,
         "parameters": [
           {

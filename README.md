@@ -152,9 +152,9 @@ Console.WriteLine(result);
 
 | Endpoint | What it returns | Credits per call |
 |---|---|---|
-| [`GET /explore`](#get-explore) | The top 60 restaurants (in the chosen sort) delivering to a location (same rows as /restaurants), optionally with the full menu (categories and products with prices) attached as `menu` to the first results; also returns the total count, location, applied cuisine filter and sort, and how many rows got a menu (menu_enriched). | 5 |
-| [`GET /restaurant/{code}`](#get-restaurantcode) | Full delivery menu of one restaurant: its name, menu name, daily opening hours (local Istanbul time), and every category with its products (id, name, description, image, price in TRY, discounted price when a discount applies, otherwise null, and sold-out flag). | 5 |
-| [`GET /restaurants`](#get-restaurants) | The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, address, coordinates, distance, minimum order, delivery fee/time, availability flags and images; plus the total count, the applied cuisine filter and sort, and the cuisines available there as a list available_cuisines of {id, name, count} objects (count = restaurants of that cuisine at the location). | 5 |
+| [`GET /explore`](#get-explore) | The top 60 restaurants delivering to a location (same rows as /restaurants), optionally with the full menu on the first results. | 5 |
+| [`GET /restaurant/{code}`](#get-restaurantcode) | Full delivery menu of one restaurant: opening hours and every category with its products and prices. | 5 |
+| [`GET /restaurants`](#get-restaurants) | The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, fees and delivery time. | 5 |
 
 Try each one in the browser on the [Yemeksepeti API page](https://maviapi.com/apis/yemeksepeti?utm_source=github&utm_medium=readme&utm_campaign=sdk-yemeksepeti).
 
@@ -178,11 +178,13 @@ A request the API answers with an error status raises an `ApiError` (in Go, retu
 
 ## Endpoint reference
 
-Base URL: `https://api.maviapi.com/v1/sites/yemeksepeti`. API version 2026-11-27. The same contract is in [`openapi.json`](openapi.json).
+Base URL: `https://api.maviapi.com/v1/sites/yemeksepeti`. API version 2026-12-02. The same contract is in [`openapi.json`](openapi.json).
 
 ### `GET /explore`
 
-The top 60 restaurants (in the chosen sort) delivering to a location (same rows as /restaurants), optionally with the full menu (categories and products with prices) attached as `menu` to the first results; also returns the total count, location, applied cuisine filter and sort, and how many rows got a menu (menu_enriched).
+The top 60 restaurants delivering to a location (same rows as /restaurants), optionally with the full menu on the first results.
+
+The menu (categories and products with prices) is attached as `menu`. Also returns the total count, location, applied cuisine filter and sort, and menu_enriched (how many rows got a menu).
 
 Each successful request uses 5 credits.
 
@@ -277,7 +279,9 @@ Parameters:
 
 ### `GET /restaurant/{code}`
 
-Full delivery menu of one restaurant: its name, menu name, daily opening hours (local Istanbul time), and every category with its products (id, name, description, image, price in TRY, discounted price when a discount applies, otherwise null, and sold-out flag).
+Full delivery menu of one restaurant: opening hours and every category with its products and prices.
+
+Opening hours are in local Istanbul time. Prices are in TRY; the discounted price is null unless a discount applies.
 
 Each successful request uses 5 credits.
 
@@ -354,7 +358,9 @@ Parameters:
 
 ### `GET /restaurants`
 
-The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, address, coordinates, distance, minimum order, delivery fee/time, availability flags and images; plus the total count, the applied cuisine filter and sort, and the cuisines available there as a list available_cuisines of {id, name, count} objects (count = restaurants of that cuisine at the location).
+The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, fees and delivery time.
+
+Also returns the total count, the applied cuisine filter and sort, and available_cuisines, a list of {id, name, count} (count = restaurants of that cuisine at the location).
 
 Each successful request uses 5 credits.
 

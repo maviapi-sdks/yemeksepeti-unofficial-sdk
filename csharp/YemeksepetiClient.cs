@@ -40,10 +40,12 @@ public class YemeksepetiClient
         _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(120) };
     }
 
-    // The top 60 restaurants (in the chosen sort) delivering to a location (same rows as
-    // /restaurants), optionally with the full menu (categories and products with prices)
-    // attached as `menu` to the first results; also returns the total count, location,
-    // applied cuisine filter and sort, and how many rows got a menu (menu_enriched).
+    // The top 60 restaurants delivering to a location (same rows as /restaurants),
+    // optionally with the full menu on the first results.
+    //
+    // The menu (categories and products with prices) is attached as `menu`. Also returns
+    // the total count, location, applied cuisine filter and sort, and menu_enriched (how
+    // many rows got a menu).
     //
     // Each successful request uses 5 credits.
     //
@@ -69,10 +71,11 @@ public class YemeksepetiClient
     public Task<JsonElement> ExploreAsync(IDictionary<string, object?> parameters, CancellationToken cancellationToken = default) =>
         GetAsync("/explore", parameters, cancellationToken);
 
-    // Full delivery menu of one restaurant: its name, menu name, daily opening hours
-    // (local Istanbul time), and every category with its products (id, name, description,
-    // image, price in TRY, discounted price when a discount applies, otherwise null, and
-    // sold-out flag).
+    // Full delivery menu of one restaurant: opening hours and every category with its
+    // products and prices.
+    //
+    // Opening hours are in local Istanbul time. Prices are in TRY; the discounted price is
+    // null unless a discount applies.
     //
     // Each successful request uses 5 credits.
     //
@@ -88,10 +91,11 @@ public class YemeksepetiClient
         GetAsync("/restaurant/{code}", parameters, cancellationToken, "code");
 
     // The top 60 restaurants (in the chosen sort) delivering to a location, with rating,
-    // cuisines, address, coordinates, distance, minimum order, delivery fee/time,
-    // availability flags and images; plus the total count, the applied cuisine filter and
-    // sort, and the cuisines available there as a list available_cuisines of {id, name,
-    // count} objects (count = restaurants of that cuisine at the location).
+    // cuisines, fees and delivery time.
+    //
+    // Also returns the total count, the applied cuisine filter and sort, and
+    // available_cuisines, a list of {id, name, count} (count = restaurants of that cuisine
+    // at the location).
     //
     // Each successful request uses 5 credits.
     //
