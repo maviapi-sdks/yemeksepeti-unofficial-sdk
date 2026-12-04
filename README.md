@@ -201,9 +201,9 @@ Parameters:
 - `menuCount` (integer, optional): how many of the top results get their menu attached (1 to 3). Example: `2`.
 - `limit` (integer, optional): Rows in one page, 1 to 60 (default 30).
 - `offset` (integer, optional): Rows to skip before the page starts (default 0).
-- `undefined` (string, optional)
-- `undefined` (string, optional)
-- `undefined` (string, optional)
+- `fields` (string, optional): Row fields to keep in a list answer, comma separated (at most 50). A dot reaches into an object, or into each object of an array (venue.city). A name no row has is a 400 that lists the fields a row has.
+- `cursor` (string, optional): pagination.next_cursor of the previous page, sent with the same other params: the next page of the same stored copy of the list, so a walk never skips or repeats a row when the cache refreshes or the site reorders. A cursor for other params is 400 invalid_cursor; a copy that is gone is 410 cursor_expired (start again without cursor).
+- `max_age` (integer, optional): Serve a stored answer only when it was read at most this many seconds ago (0 to 86400); older, the site is read again. 0 is refresh=true. Any other value is 400 invalid_max_age.
 
 <details>
 <summary>Example response</summary>
@@ -292,9 +292,9 @@ Parameters:
 - `code` (string, required, in the path): restaurant vendor code, the `code` field from /restaurants (e.g. 'frtm'). Example: `frtm`.
 - `limit` (integer, optional): Rows in one page, 1 to 200 (default 200).
 - `offset` (integer, optional): Rows to skip before the page starts (default 0).
-- `undefined` (string, optional)
-- `undefined` (string, optional)
-- `undefined` (string, optional)
+- `fields` (string, optional): Row fields to keep in a list answer, comma separated (at most 50). A dot reaches into an object, or into each object of an array (venue.city). A name no row has is a 400 that lists the fields a row has.
+- `cursor` (string, optional): pagination.next_cursor of the previous page, sent with the same other params: the next page of the same stored copy of the list, so a walk never skips or repeats a row when the cache refreshes or the site reorders. A cursor for other params is 400 invalid_cursor; a copy that is gone is 410 cursor_expired (start again without cursor).
+- `max_age` (integer, optional): Serve a stored answer only when it was read at most this many seconds ago (0 to 86400); older, the site is read again. 0 is refresh=true. Any other value is 400 invalid_max_age.
 
 <details>
 <summary>Example response</summary>
@@ -375,9 +375,9 @@ Parameters:
 - `sort` (string, optional): '' (site default), 'rating' (highest first), 'delivery_time', 'distance' (nearest first) or 'minimum_order_amount' (lowest first). One of: ``, `rating`, `delivery_time`, `distance`, `minimum_order_amount`.
 - `limit` (integer, optional): Rows in one page, 1 to 60 (default 30).
 - `offset` (integer, optional): Rows to skip before the page starts (default 0).
-- `undefined` (string, optional)
-- `undefined` (string, optional)
-- `undefined` (string, optional)
+- `fields` (string, optional): Row fields to keep in a list answer, comma separated (at most 50). A dot reaches into an object, or into each object of an array (venue.city). A name no row has is a 400 that lists the fields a row has.
+- `cursor` (string, optional): pagination.next_cursor of the previous page, sent with the same other params: the next page of the same stored copy of the list, so a walk never skips or repeats a row when the cache refreshes or the site reorders. A cursor for other params is 400 invalid_cursor; a copy that is gone is 410 cursor_expired (start again without cursor).
+- `max_age` (integer, optional): Serve a stored answer only when it was read at most this many seconds ago (0 to 86400); older, the site is read again. 0 is refresh=true. Any other value is 400 invalid_max_age.
 
 <details>
 <summary>Example response</summary>
