@@ -25,8 +25,9 @@
       "get": {
         "operationId": "explore",
         "summary": "Explore",
-        "description": "The top 60 restaurants delivering to a location (same rows as /restaurants), optionally with the full menu on the first results.\n\nThe menu (categories and products with prices) is attached as `menu`. Also returns the total count, location, applied cuisine filter and sort, and menu_enriched (how many rows got a menu).\n\nEach successful request uses 5 credits.",
+        "description": "The top 60 restaurants delivering to a location (same rows as /restaurants), optionally with the full menu on the first results.\n\nThe menu (categories and products with prices) is attached as `menu`. Also returns the total count, location, applied cuisine filter and sort, and menu_enriched (how many rows got a menu).\n\nEach successful request uses 5 credits.\n\nAn answer is kept up to 6 hours and given again to the same request; `age` (or the `Age` header) says how old it is. Send `max_age` in seconds for a younger one, or `max_age=0` to read the site now.",
         "x-credits": 5,
+        "x-maviapi-stored-for": 21600,
         "parameters": [
           {
             "name": "city",
@@ -577,8 +578,9 @@
       "get": {
         "operationId": "restaurantByCode",
         "summary": "Restaurant",
-        "description": "Full delivery menu of one restaurant: opening hours and every category with its products and prices.\n\nOpening hours are in local Istanbul time. Prices are in TRY; the discounted price is null unless a discount applies.\n\nEach successful request uses 5 credits.",
+        "description": "Full delivery menu of one restaurant: opening hours and every category with its products and prices.\n\nOpening hours are in local Istanbul time. Prices are in TRY; the discounted price is null unless a discount applies.\n\nEach successful request uses 5 credits.\n\nAn answer is kept up to 6 hours and given again to the same request; `age` (or the `Age` header) says how old it is. Send `max_age` in seconds for a younger one, or `max_age=0` to read the site now.",
         "x-credits": 5,
+        "x-maviapi-stored-for": 21600,
         "parameters": [
           {
             "name": "code",
@@ -946,8 +948,9 @@
       "get": {
         "operationId": "restaurants",
         "summary": "Restaurants",
-        "description": "The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, fees and delivery time.\n\nAlso returns the total count, the applied cuisine filter and sort, and available_cuisines, a list of {id, name, count} (count = restaurants of that cuisine at the location).\n\nEach successful request uses 5 credits.",
+        "description": "The top 60 restaurants (in the chosen sort) delivering to a location, with rating, cuisines, fees and delivery time.\n\nAlso returns the total count, the applied cuisine filter and sort, and available_cuisines, a list of {id, name, count} (count = restaurants of that cuisine at the location).\n\nEach successful request uses 5 credits.\n\nAn answer is kept up to 6 hours and given again to the same request; `age` (or the `Age` header) says how old it is. Send `max_age` in seconds for a younger one, or `max_age=0` to read the site now.",
         "x-credits": 5,
+        "x-maviapi-stored-for": 21600,
         "parameters": [
           {
             "name": "city",
@@ -1503,7 +1506,7 @@
         "name": "max_age",
         "in": "query",
         "required": false,
-        "description": "Serve a stored answer only when it was read at most this many seconds ago (0 to 86400); older, the site is read again. 0 is refresh=true. Any other value is 400 invalid_max_age.",
+        "description": "Serve a stored answer only when it was read at most this many seconds ago (0 to 86400); older, the site is read again. Without it a stored answer is served up to the operation's x-maviapi-stored-for seconds old. 0 is refresh=true. Any other value is 400 invalid_max_age.",
         "schema": {
           "type": "integer",
           "minimum": 0,

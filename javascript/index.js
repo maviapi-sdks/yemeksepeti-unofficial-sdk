@@ -37,6 +37,10 @@ export class YemeksepetiClient {
    * many rows got a menu).
    *
    * Each successful request uses 5 credits.
+   *
+   * An answer is kept up to 6 hours and given again to the same request; `age` (or the
+   * `Age` header) says how old it is. Send `max_age` in seconds for a younger one, or
+   * `max_age=0` to read the site now.
    */
   explore(params = {}) {
     return this.request("/explore", params, []);
@@ -50,6 +54,10 @@ export class YemeksepetiClient {
    * null unless a discount applies.
    *
    * Each successful request uses 5 credits.
+   *
+   * An answer is kept up to 6 hours and given again to the same request; `age` (or the
+   * `Age` header) says how old it is. Send `max_age` in seconds for a younger one, or
+   * `max_age=0` to read the site now.
    */
   restaurantByCode(params) {
     return this.request("/restaurant/{code}", params, ["code"]);
@@ -64,6 +72,10 @@ export class YemeksepetiClient {
    * at the location).
    *
    * Each successful request uses 5 credits.
+   *
+   * An answer is kept up to 6 hours and given again to the same request; `age` (or the
+   * `Age` header) says how old it is. Send `max_age` in seconds for a younger one, or
+   * `max_age=0` to read the site now.
    */
   restaurants(params = {}) {
     return this.request("/restaurants", params, []);
